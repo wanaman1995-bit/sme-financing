@@ -102,6 +102,9 @@ const projectCashflow = (directCostGrowth:number, income:number, cogsRatio:numbe
 };
 
 export default function Home() {
+  const [notes,setNotes]=useState<Record<number,Record<string,string>>>({5:{},15:{}});
+  const comments=(rate:number,readOnly=false)=><FlowComments key={rate} rate={rate} notes={notes[rate]} readOnly={readOnly}
+    update={(label,value)=>setNotes(prev=>({...prev,[rate]:{...prev[rate],[label]:value}}))}/>;
   const [company, setCompany] = useState("Demo SME Sdn. Bhd.");
   const [brn, setBrn] = useState("");
   const [industry, setIndustry] = useState("Wholesale & Retail Trade");
@@ -328,7 +331,9 @@ export default function Home() {
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Current ratio" value={`${calc.current.toFixed(2)}x`} note={calc.current>=1.1?"Adequate liquidity":"Below comfort level"}/><Metric label="DSR" value={`${calc.dscr.toFixed(2)}x`} note={`${money(latest.ebitda)} ÷ ${money(calc.totalDebtService)}`}/><Metric label="Buffered WC cycle" value={`${wcrCycle(wcrBuffered).toFixed(0)} days`} note={`${wcrBuffered.debtor} debtor + ${wcrBuffered.stock} stock + ${wcrBuffered.additional} buffer − ${wcrBuffered.creditor} creditor`}/><Metric label="WCR" value={money(bufferedWcr)} note={`WC facilities cover ${bufferedWcr ? Math.min(bufferedFacilities/bufferedWcr*100,999).toFixed(0) : 0}%`}/></section>
           <WcrTable historical={wcrHistorical} setHistorical={setWcrHistorical} buffered={wcrBuffered} setBuffered={setWcrBuffered} facilities={wcrFacilities} setFacilities={setWcrFacilities} historicalWcr={historicalWcr} bufferedWcr={bufferedWcr} historicalProposal={historicalProposal} bufferedProposal={bufferedProposal} historicalFacilities={historicalFacilities} bufferedFacilities={bufferedFacilities}/>
           <CashflowScenario title="7-Year Cash Flow — 5% Increment" growth={5} rows={cf5} customRows={customRows5} setCustomRows={setCustomRows5} overrides={cashflowOverrides5} setOverrides={setCashflowOverrides5} otherIncomeLabel={otherIncomeLabel5} setOtherIncomeLabel={setOtherIncomeLabel5}/>
+          {comments(5)}
           <CashflowScenario title="7-Year Cash Flow — 15% Increment" growth={15} rows={cf15} customRows={customRows15} setCustomRows={setCustomRows15} overrides={cashflowOverrides15} setOverrides={setCashflowOverrides15} otherIncomeLabel={otherIncomeLabel15} setOtherIncomeLabel={setOtherIncomeLabel15}/>
+          {comments(15)}
         </> : <section className="panel proposal">
           <div className="flex items-start justify-between gap-4 border-b border-[#dce4e1] pb-5"><div><p className="meta uppercase tracking-widest">Indicative credit narrative</p><h3 className="mt-1 text-xl font-bold">Financing Proposal — {company}</h3></div><span className="chip">Draft</span></div>
           <div className="mt-6 overflow-x-auto"><h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#0b5948]">Proposed facilities</h4><table className="proposal-facilities"><thead><tr><th>Facility Type</th><th>Purpose</th><th>Limit (RM)</th><th>Pricing</th></tr></thead><tbody>{facilities.map((row,i)=><tr key={i}><td>{row.facilityType}</td><td>{row.purpose}</td><td>{money(row.limit)}</td><td>{row.pricing}</td></tr>)}<tr className="total-row"><td>TOTAL</td><td></td><td>{money(facility)}</td><td></td></tr></tbody></table></div>
@@ -346,6 +351,7 @@ export default function Home() {
           <Narrative title="Repayment capacity / DSR">Prospective DSR is estimated at <b>{calc.dscr.toFixed(2)}x</b>, calculated using EBITDA of {money(latest.ebitda)} against total annual debt service of {money(calc.totalDebtService)}, inclusive of the proposed facility. The current ratio of <b>{calc.current.toFixed(2)}x</b> and gearing of <b>{calc.gearing.toFixed(2)}x</b> suggest {calc.current>=1.1 && calc.gearing<=2.5 ? "manageable liquidity and leverage" : "a need for tighter facility controls and balance-sheet mitigation"}.</Narrative>
           <Narrative title="Working capital assessment">The historical WCR is <b>{money(historicalWcr)}</b> based on a <b>{wcrCycle(wcrHistorical).toFixed(0)}-day</b> working-capital cycle. After applying the additional buffer, the assessed WCR increases to <b>{money(bufferedWcr)}</b> over <b>{wcrCycle(wcrBuffered).toFixed(0)} days</b>. Against total working-capital banking facilities of <b>{money(bufferedFacilities)}</b>, the resulting excess/(shortfall) is <b>{money(bufferedWcr-bufferedFacilities)}</b>.</Narrative>
           <Narrative title="Seven-year cash-flow projection">Under the base case, the Year 7 closing cash balance is <b>{money(cf5[6].closingCash)}</b> with annual DSCR of <b>{cf5[6].dscr.toFixed(2)}x</b>. Under the sensitised direct-cost case, Year 7 closing cash is <b>{money(cf15[6].closingCash)}</b> with annual DSCR of <b>{cf15[6].dscr.toFixed(2)}x</b>. The projection follows the uploaded cash-flow template and incorporates operating, investing and financing activities, including existing and proposed facility repayments.</Narrative>
+          {comments(5,true)}{comments(15,true)}
           <Narrative title="Profitability to Bank">Estimated annual gross income of <b>{money(bankIncome)}</b>, less funding and operating cost of <b>{money(bankCost)}</b>, produces an indicative net annual contribution of <b>{money(calc.netBankIncome)}</b>. This represents an indicative net yield of <b>{facility ? pct(calc.netBankIncome/facility*100) : "0.0%"}</b> on the proposed facility amount.</Narrative>
           <Narrative title="AMD with Bank">The consolidated average monthly deposit across the recorded bank accounts is <b>{money(calc.totalAmd)}</b>, equivalent to AAMD of <b>{money(calc.annualisedAmd)}</b> based on Total AMD × 12. The deposit relationship provides additional wallet-share and supports the overall relationship proposition.</Narrative>
           <div className="mt-6 rounded-xl border-l-4 border-[#e6b83d] bg-[#fff9e8] p-4"><p className="font-bold">Recommended credit focus</p><p className="mt-1 text-sm leading-6 text-[#5f563c]">Validate sales through bank statements, reconcile debtor and inventory ageing, confirm existing commitments, and sensitise repayment capacity for a revenue or margin decline before final submission.</p></div>
@@ -453,4 +459,25 @@ function AmdAccountTable({account,accountIndex,update,updateAccount,addMonth,rem
   const total=(key:"cr"|"dr"|"closing")=>account.months.reduce((s,m)=>s+m[key],0);
   const avg=(key:"cr"|"dr"|"closing")=>total(key)/Math.max(account.months.length,1);
   return <div className="overflow-x-auto rounded-xl border border-[#dbe5e1] p-3"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="grid min-w-[280px] flex-1 grid-cols-2 gap-2"><input aria-label="Bank name" value={account.bank} onChange={e=>updateAccount(accountIndex,"bank",e.target.value)}/><input aria-label="Account number" value={account.accountNo} onChange={e=>updateAccount(accountIndex,"accountNo",e.target.value)}/></div><div className="flex gap-2"><button className="add-row" onClick={()=>addMonth(accountIndex)}><Plus size={14}/> Add month</button><button className="remove-account" onClick={removeAccount}>Remove account</button></div></div><table className="amd-table"><thead><tr><th>Month</th><th>CR</th><th>DR</th><th>Closing Balance</th><th></th></tr></thead><tbody>{account.months.map((m,mi)=><tr key={mi}><td><input value={m.month} onChange={e=>update(accountIndex,mi,"month",e.target.value)}/></td><td><input inputMode="decimal" value={m.cr} onChange={e=>update(accountIndex,mi,"cr",e.target.value)}/></td><td><input inputMode="decimal" value={m.dr} onChange={e=>update(accountIndex,mi,"dr",e.target.value)}/></td><td><input inputMode="decimal" value={m.closing} onChange={e=>update(accountIndex,mi,"closing",e.target.value)}/></td><td><button className="remove-row" aria-label={`Remove ${m.month||"month"}`} onClick={()=>removeMonth(accountIndex,mi)}>×</button></td></tr>)}<tr className="total-row"><td>Total</td><td>{money(total("cr"))}</td><td>{money(total("dr"))}</td><td>{money(total("closing"))}</td><td></td></tr><tr className="average-row"><td>Average AMD</td><td>{money(avg("cr"))}</td><td>{money(avg("dr"))}</td><td>{money(avg("closing"))}</td><td></td></tr></tbody></table></div>;
+}
+
+const commentTopics = [
+  ["Sales","Explain sales growth, volumes and pricing."],
+  ["Other Income","Identify recurring income and any one-off items."],
+  ["Cost of Goods Sold","Explain input costs and gross margin assumptions."],
+  ["Expenses","Describe changes in payroll, rent and other operating costs."],
+  ["Stress Test","Comment on the impact on cash balances and repayment capacity."]
+];
+function FlowComments({rate,notes,readOnly,update}:{rate:number,notes:Record<string,string>,readOnly:boolean,update:(label:string,value:string)=>void}){
+  const filled=commentTopics.filter(([label])=>notes[label]?.trim());
+  if(readOnly && !filled.length)return null;
+  return <section aria-label={`Cash flow comments ${rate}%`} className={`panel flow-comments ${readOnly?'summary-only':''} ${filled.length?'':'empty-notes'}`}>
+    <h4>Cash Flow Comments <span>{rate}% Increment</span></h4>
+    <div className="flow-fields">{(readOnly?filled:commentTopics).map(([label,hint])=>
+      <div key={label} className={notes[label]?.trim()?'':'empty-notes'}>
+        <label htmlFor={readOnly?undefined:`note-${rate}-${label.replaceAll(' ','-')}`}>{label}</label>
+        {!readOnly && <textarea id={`note-${rate}-${label.replaceAll(' ','-')}`} rows={3} placeholder={hint} value={notes[label]??''} onChange={e=>update(label,e.target.value)}/>}
+        <p>{notes[label]}</p>
+      </div>)}</div>
+  </section>
 }
